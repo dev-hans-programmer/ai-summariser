@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Website agent live</title>
+  <style>
+    :root { color-scheme: dark; font: 15px/1.5 system-ui, sans-serif; }
+    body { margin: 0; background: #101318; color: #e8edf4; }
+    main { max-width: 1200px; margin: 0 auto; padding: 28px 20px; }
+    h1 { margin: 0 0 6px; font-size: 24px; }
+    .muted { color: #9ba8b8; }
+    .prompt { display: flex; gap: 12px; margin: 22px 0; }
+    textarea { flex: 1; min-height: 72px; resize: vertical; border: 1px solid #303947; border-radius: 8px; padding: 12px; background: #171c24; color: inherit; font: inherit; }
+    button { border: 0; border-radius: 8px; padding: 10px 16px; background: #82aaff; color: #111722; font-weight: 650; cursor: pointer; }
+    button:disabled { opacity: .55; cursor: wait; }
+    .status { padding: 10px 12px; border: 1px solid #303947; border-radius: 8px; margin-bottom: 16px; }
+    .layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 16px; }
+    .panel { min-width: 0; border: 1px solid #303947; border-radius: 8px; background: #171c24; overflow: hidden; }
+    .panel h2 { font-size: 14px; margin: 0; padding: 10px 12px; border-bottom: 1px solid #303947; }
+    #events { height: 420px; overflow: auto; padding: 10px 12px; }
+    .event { padding: 7px 0; border-bottom: 1px solid #252d38; overflow-wrap: anywhere; }
+    .files { display: flex; gap: 6px; flex-wrap: wrap; padding: 8px; border-bottom: 1px solid #303947; }
+    .files button { padding: 5px 9px; background: #252d38; color: #e8edf4; font: 13px ui-monospace, monospace; }
+    .files button.active { background: #82aaff; color: #111722; }
+    pre { height: 420px; overflow: auto; margin: 0; padding: 14px; white-space: pre; tab-size: 2; font: 13px/1.55 ui-monospace, SFMono-Regular, Menlo, monospace; }
+    #answer { margin-top: 14px; white-space: pre-wrap; }
+    @media (max-width: 760px) { .layout { grid-template-columns: 1fr; } .prompt { flex-direction: column; } }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Website agent</h1>
+    <div class="muted">Watch tool activity and inspect file contents as the model streams them.</div>
+    <form class="prompt" id="form">
+      <textarea id="input" required>Build a todo list app with beautiful and modern UI</textarea>
+      <button id="run" type="submit">Build website</button>
+    </form>
+    <div class="status" id="status">Ready</div>
+    <div class="layout">
+      <section class="panel">
+        <h2>Agent activity</h2>
+        <div id="events"></div>
+      </section>
+      <section class="panel">
+        <h2>Generated files</h2>
+        <div class="files" id="files"></div>
+        <pre id="code">File previews will appear here.</pre>
+      </section>
+    </div>
+    <div class="panel" id="answer"></div>
+  </main>
+  <script>
+    const form = document.querySelector("#form");
+    const input = document.querySelector("#input");
+    const run = document.querySelector("#run");
+    const status = document.querySelector("#status");
+    const events = document.querySelector("#events");
+    const fileTabs = document.querySelector("#files");
+    const code = document.querySelector("#code");
+    const answer = document.querySelector("#answer");
+    const fileContents = new Map();
+    let selectedPath = null;
+
+    function log(message) {
+      const row = document.createElement("div");
+      row.className = "event";
+      row.textContent = message;
+      events.append(row);
+      events.scrollTop = events.scrollHeight;
+    }
+
+    function selectFile(path) {
+      selectedPath = path;
+      code.textContent = fileContents.get(path) ?? "";
+      for (const button of fileTabs.querySelectorAll("button")) {
+        button.classList.toggle("active", button.dataset.path === path);
+      }
+    }
+
+    function showFile(path, content) {
+      fileContents.set(path, content);
+      let button = [...fileTabs.querySelectorAll("button")]
+        .find((item) => item.dataset.path === path);
+      if (!button) {
+        button = document.createElement("button");
+        button.type = "button";
+        button.dataset.path = path;
+        button.textContent = path;
+        button.addEventListener("click", () => selectFile(path));
+        fileTabs.append(button);
+      }
+      selectFile(path);
+    }
+
+    function handleEvent(event) {
+      switch (event.type) {
+        case "tool_started":
+          status.textContent = `Preparing ${event.tool}…`;
+          log(`Model requested ${event.tool}`);
+          break;
+        case "tool_progress":
+          status.textContent = `Generating ${event.tool} arguments (${event.argument_characters} characters)…`;
+          break;
+        case "file_content_start":
+          showFile(event.path, "");
+          status.textContent = `Generating ${event.path}…`;
+          break;
+        case "file_content_delta":
+          showFile(event.path, (fileContents.get(event.path) ?? "") + event.delta);
+          status.textContent = `Writing ${event.path}…`;
+          break;
+        case "file_preview":
+          showFile(event.path, event.content);
+          status.textContent = `Writing ${event.path}…`;
+          log(`Preview ready: ${event.path}`);
+          break;
+        case "file_saved":
+          status.textContent = `Saved ${event.path}`;
+          log(`Saved ${event.path}`);
+          break;
+        case "tool_executing":
+          status.textContent = `Running ${event.tool}…`;
+          break;
+        case "tool_finished":
+          log(`${event.tool}: ${event.result}`);
+          break;
+        case "text_delta":
+          answer.textContent += event.delta;
+          break;
+        case "done":
+          status.textContent = "Finished";
+          if (!answer.textContent) answer.textContent = event.text;
+          log("Agent finished");
+          break;
+        case "error":
+          status.textContent = `Error: ${event.message}`;
+          log(`Error: ${event.message}`);
+          break;
+      }
+    }
+
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      events.replaceChildren();
+      fileTabs.replaceChildren();
+      fileContents.clear();
+      selectedPath = null;
+      code.textContent = "Waiting for the first file…";
+      answer.textContent = "";
+      status.textContent = "Connecting…";
+      run.disabled = true;
+
+      try {
+        const response = await fetch("/website/stream", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ input: input.value }),
+        });
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        if (!response.body) throw new Error("This browser did not provide a response stream");
+
+        const reader = response.body.getReader();
+        const decoder = new TextDecoder();
+        let buffer = "";
+        while (true) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          buffer += decoder.decode(value, { stream: true });
+          buffer = buffer.replaceAll("\r\n", "\n");
+
+          let boundary;
+          while ((boundary = buffer.indexOf("\n\n")) !== -1) {
+            const block = buffer.slice(0, boundary);
+            buffer = buffer.slice(boundary + 2);
+            const data = block.split("\n")
+              .filter((line) => line.startsWith("data:"))
+              .map((line) => line.slice(5).trim())
+              .join("\n");
+            if (data) handleEvent(JSON.parse(data));
+          }
+        }
+      } catch (error) {
+        status.textContent = `Error: ${error.message}`;
+        log(`Error: ${error.message}`);
+      } finally {
+        run.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>
