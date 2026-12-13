@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#f5f6fb" />
+  <title>Daymark — Make today count</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar">
+      <a class="brand" href="#" aria-label="Daymark home">
+        <span class="brand-mark"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M7 14.5 11.4 19 21 9"/><path d="M14 2.8a11.2 11.2 0 1 0 11.2 11.2"/></svg></span>
+        <span>daymark<span class="brand-dot">.</span></span>
+      </a>
+      <div class="workspace-label">WORKSPACE <button class="tiny-plus" aria-label="Add workspace">+</button></div>
+      <div class="workspace-card"><span class="workspace-avatar">S</span><span class="workspace-name">Sam's space</span><span class="chevron">⌄</span></div>
+      <nav class="main-nav" aria-label="Main navigation">
+        <button class="nav-item active" data-view="today"><span class="nav-icon">▦</span><span>Today</span><span class="nav-count" id="todayCount">0</span></button>
+        <button class="nav-item" data-view="upcoming"><span class="nav-icon">▣</span><span>Upcoming</span></button>
+        <button class="nav-item" data-view="all"><span class="nav-icon">◷</span><span>All tasks</span><span class="nav-count muted" id="allCount">0</span></button>
+      </nav>
+      <div class="sidebar-divider"></div>
+      <div class="list-heading"><span>YOUR LISTS</span><button class="tiny-plus" id="addListBtn" aria-label="Create a list">+</button></div>
+      <div class="custom-lists" id="customLists"></div>
+      <div class="sidebar-bottom">
+        <div class="focus-card"><div class="focus-top"><span class="focus-spark">✦</span><span>FOCUS MODE</span></div><p>A little progress each day adds up to big results.</p><button id="focusBtn">Start a focus session <span>↗</span></button></div>
+        <button class="profile"><span class="profile-avatar">S</span><span class="profile-copy"><strong>Sam Taylor</strong><small>Free plan</small></span><span class="profile-more">···</span></button>
+      </div>
+    </aside>
+
+    <main class="main-content">
+      <header class="topbar">
+        <button class="mobile-menu" id="menuBtn" aria-label="Open menu">☰</button>
+        <div class="breadcrumb">My workspace <span>/</span> <strong id="breadcrumbView">Today</strong></div>
+        <div class="top-actions"><button class="icon-button search-trigger" id="searchBtn" aria-label="Search">⌕</button><button class="icon-button" aria-label="Notifications">♧<i class="notification-dot"></i></button><div class="top-avatar">S</div></div>
+      </header>
+      <section class="page-wrap">
+        <div class="welcome-row"><div><div class="eyebrow" id="dateLabel">MONDAY, JUNE 17</div><h1 id="pageTitle">Good morning, Sam <span class="wave">✦</span></h1><p class="subtitle" id="pageSubtitle">Here’s what’s on your plate today.</p></div><button class="add-task-button" id="openAdd"><span>＋</span> Add a task</button></div>
+        <section class="progress-card" aria-label="Daily progress"><div class="progress-copy"><div class="progress-icon">✦</div><div><strong id="progressTitle">You’re off to a great start!</strong><p id="progressText">Every task completed is a step forward.</p></div></div><div class="progress-stats"><div class="progress-number"><strong id="progressValue">0%</strong><span>completed</span></div><div class="progress-track"><span id="progressBar"></span></div><div class="progress-count"><strong id="progressCount">0 of 0</strong><span>tasks</span></div></div><div class="progress-decoration"></div></section>
+
+        <div class="tasks-toolbar"><div class="section-title"><h2 id="taskSectionTitle">Today <span id="taskTotal">0</span></h2><button class="sort-button" id="sortBtn">↕ <span>Sort</span></button></div><div class="filter-pills" role="group" aria-label="Filter tasks"><button class="filter-pill selected" data-filter="all">All</button><button class="filter-pill" data-filter="active">Active</button><button class="filter-pill" data-filter="completed">Completed</button></div></div>
+        <div class="task-list" id="taskList"></div>
+        <div class="empty-state" id="emptyState" hidden><div class="empty-illustration"><span>✓</span><i>✦</i></div><h3>All clear, all yours.</h3><p>Enjoy the breathing room, or add a task to keep the momentum going.</p><button id="emptyAdd">＋ Add a task</button></div>
+        <div class="completed-note" id="completedNote" hidden><span class="completed-check">✓</span><span>That’s everything for now. Nice work!</span><span class="note-sparkle">✦</span></div>
+        <footer class="page-footer"><span>Made for your best days <span class="heart">♥</span></span><span><kbd>⌘</kbd> <kbd>K</kbd> to search</span></footer>
+      </section>
+    </main>
+  </div>
+  <div class="toast" id="toast" role="status"></div>
+  <div class="modal-backdrop" id="taskModal" aria-hidden="true"><form class="task-modal" id="taskForm"><button class="modal-close" type="button" id="closeModal" aria-label="Close">×</button><div class="modal-kicker">A FRESH START</div><h2 id="modalTitle">Add a task</h2><p>Make it clear, make it doable.</p><label class="field-label" for="taskInput">Task name</label><input id="taskInput" class="text-field" type="text" placeholder="e.g. Plan the week ahead" maxlength="100" required autocomplete="off"><div class="form-row"><div class="form-field"><label class="field-label" for="taskDate">Due date</label><input id="taskDate" class="text-field" type="date"></div><div class="form-field"><label class="field-label" for="taskListSelect">List</label><select id="taskListSelect" class="text-field"><option value="today">Today</option><option value="work">Work</option><option value="personal">Personal</option><option value="ideas">Ideas</option></select></div></div><div class="modal-actions"><button type="button" class="cancel-btn" id="cancelModal">Cancel</button><button type="submit" class="submit-btn" id="submitTask">Add task <span>→</span></button></div></form></div>
+  <div class="search-backdrop" id="searchOverlay" aria-hidden="true"><div class="search-box"><span class="search-symbol">⌕</span><input id="searchInput" placeholder="Search your tasks..." autocomplete="off"><kbd>ESC</kbd><div class="search-results" id="searchResults"></div></div></div>
+  <div class="focus-overlay" id="focusOverlay" aria-hidden="true"><div class="focus-modal"><button class="modal-close" id="closeFocus" aria-label="Close">×</button><div class="focus-orb">✦</div><div class="modal-kicker">A MOMENT FOR YOU</div><h2>Find your focus.</h2><p>Give one thing your full attention.</p><div class="timer" id="timer">25:00</div><button class="submit-btn focus-start" id="timerToggle">Start focus <span>→</span></button><button class="cancel-btn focus-reset" id="timerReset">Reset timer</button></div></div>
+  <script src="script.js"></script>
+</body>
+</html>
